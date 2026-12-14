@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pricing — Plum</title>
+<link rel="stylesheet" href="pricing.css">
+<script defer src="pricing.js"></script>
+</head>
+<body>
+<div class="art" aria-hidden="true"><img src="assets/4.webp" alt=""><img src="assets/print.svg" alt=""></div>
+<header>
+<a href="./"><img class="logo" src="assets/solid.svg" alt="Plum"></a>
+<nav><a href="docs.html">Docs</a><a href="pricing.html" aria-current="page">Pricing</a></nav>
+<a href="index.html#login">Sign in ↗</a>
+</header>
+<main>
+<section class="intro">
+<h1>Pricing</h1>
+<p>Preview pricing · 5,000 free credits at launch.</p>
+<a href="index.html#login" class="start">View sign-in ↗</a>
+</section>
+<section>
+<div class="heading"><h2>Credit packs</h2><small>1 credit = 1 text evaluation</small></div>
+<table aria-label="Prepaid credit packs">
+<thead><tr><th>Credits</th><th>Price</th><th>Per 1M evaluations</th><th aria-label="Purchase"></th></tr></thead>
+<tbody>
+<tr><td>100,000</td><td>$3</td><td>$30.00</td><td><a href="index.html#login" aria-label="Preview 100,000 credits">Preview ↗</a></td></tr>
+<tr><td>1,000,000</td><td>$19</td><td>$19.00</td><td><a href="index.html#login" aria-label="Preview 1,000,000 credits">Preview ↗</a></td></tr>
+<tr><td>10,000,000</td><td>$99</td><td>$9.90</td><td><a href="index.html#login" aria-label="Preview 10,000,000 credits">Preview ↗</a></td></tr>
+<tr><td>100,000,000</td><td>$499</td><td>$4.99</td><td><a href="index.html#login" aria-label="Preview 100,000,000 credits">Preview ↗</a></td></tr>
+</tbody></table>
+</section>
+<section class="estimate" id="estimate">
+<h2>Estimate your usage</h2>
+<div class="grid">
+<div>
+<label>Evaluations per run<input inputmode="numeric" id="quantity" value="10,000" maxlength="13"></label>
+<label>Runs<input inputmode="numeric" id="runs" value="100" maxlength="13"></label>
+</div>
+<div class="total" aria-live="polite"><small>Credits needed</small><output for="quantity runs">1,000,000</output><small id="price">$19 for one pack</small></div>
+</div>
+</section>
+<section class="faq">
+<h2>Frequently asked questions</h2>
+<div>
+<details><summary>What counts as an evaluation?</summary><p>Scoring one text uses one credit. The estimate shows how many credits your runs need before applying any existing balance.</p></details>
+<details><summary>How do free credits work?</summary><p>Your first 5,000 evaluations are free when you sign up.</p></details>
+<details><summary>How are batches billed?</summary><p>Each text in a batch counts separately. A batch of 50 texts uses 50 credits.</p></details>
+<details><summary>Do I need a subscription?</summary><p>No. Each credit pack is a one-time purchase.</p></details>
+<details><summary>Can I buy more credits later?</summary><p>Yes. You can top up with any pack when you need more credits.</p></details>
+</div></section>
+</main>
+<footer><a href="./"><img class="logo" src="assets/solid.svg" alt="Plum"></a><nav><a href="docs.html">Docs</a></nav></footer>
+</body></html>

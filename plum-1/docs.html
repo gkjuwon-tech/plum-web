@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Docs — Plum</title>
+<link rel="stylesheet" href="pricing.css">
+<link rel="stylesheet" href="docs.css">
+<script defer src="docs.js"></script>
+</head>
+<body>
+<div class="art" aria-hidden="true"><img src="assets/4.webp" alt=""><img src="assets/print.svg" alt=""></div>
+<header><a href="./"><img class="logo" src="assets/solid.svg" alt="Plum"></a>
+<nav><a href="docs.html" aria-current="page">Docs</a><a href="pricing.html">Pricing</a></nav><a href="index.html#login">Sign in ↗</a></header>
+<div class="mast"><h1>Documentation</h1><p>Score a passage, rank a batch, or trace a draft line by line.</p></div>
+<div class="layout">
+<aside><button id="menu" aria-expanded="false" aria-controls="contents">On this page ＋</button>
+<nav id="contents" aria-label="Contents">
+<strong>Get started</strong>
+<a href="#quickstart">Quickstart</a><a href="#scores">Reading scores</a>
+<strong>API reference</strong>
+<a href="#score">Score</a><a href="#batch">Batch score</a><a href="#analyze">Analyze</a><a href="#errors">Limits &amp; errors</a>
+<strong>Platform</strong>
+<a href="#access">Access &amp; keys</a><a href="#usage">Credits &amp; usage</a>
+</nav></aside>
+<main>
+<section id="quickstart">
+<h2>Quickstart</h2>
+<p>Plum evaluates writing in English, Korean, Japanese, Chinese, French, Spanish, German and Russian. Start with two versions of the same passage and compare their scores.</p>
+<div class="notice"><b>Local API</b> These examples require the separate Plum engine and its model files. Hosted inference, API keys and the dashboard are in development.</div>
+<h3>1. Start the engine</h3>
+<p>From the engine repository root, use a Python environment with the plum-1 and plum-1 trajectory checkpoints available. The first health check loads both models.</p>
+<pre><code>pip install -r requirements.txt
+uvicorn plum_sdk.server:app --host 127.0.0.1 --port 8000</code></pre>
+<p>In a second terminal, check for <code>status</code> equal to <code>ok</code>. Check that <code>score_model</code> is <code>plum-1</code> and <code>trajectory_model</code> is <code>plum-1 trajectory</code>.</p>
+<pre><code>curl -fsS http://127.0.0.1:8000/health</code></pre>
+<h3>2. Compare two drafts</h3>
+<div class="switch" aria-label="Example language"><button aria-pressed="true">cURL</button><button aria-pressed="false">Python</button><button aria-pressed="false">JavaScript</button></div>
+<div id="samples">
+<pre><code>curl -fsS http://127.0.0.1:8000/v1/batch_score \
+  -H 'Content-Type: application/json' \
+  -d '{"texts":["The room was empty.","Only the kettle answered."]}'</code></pre>
+<pre><code>import json
+from urllib.request import Request, urlopen
+
+texts = ["The room was empty.", "Only the kettle answered."]
+req = Request("http://127.0.0.1:8000/v1/batch_score",
+              data=json.dumps({"texts": texts}).encode(),
+              headers={"Content-Type": "application/json"})
+with urlopen(req) as response:
+    results = json.load(response)["results"]
+for text, item in zip(texts, results):
+    print(item["score_100"], text)</code></pre>
+<pre><code>// Node.js 18+ in an ES module
+const texts = ["The room was empty.", "Only the kettle answered."];
+const res = await fetch("http://127.0.0.1:8000/v1/batch_score", {
+  method: "POST",
+  headers: { "Content-Type": "application/json" },
+  body: JSON.stringify({ texts })
+});
+if (!res.ok) throw new Error(await res.text());
+const { results } = await res.json();
+results.forEach((item, i) => console.log(item.score_100, texts[i]));</code></pre>
+</div>
+<p><code>results[0]</code> belongs to the first draft. A higher <code>score_100</code> means Plum prefers that sample. Keep the prompt, language and length similar when ranking candidates.</p>
+</section>
+<section id="scores"><h2>Reading scores</h2>
+<p>plum-1 scores the submitted text on a continuous scale from 0 to 100. Compare candidates written for the same task. The score measures a writing preference and cannot establish authorship.</p>
+<p>For reinforcement learning, use the continuous score to preserve differences within a band. For a reward between 0 and 1, divide by 100. Check factual accuracy and task completion separately.</p>
+</section>
+<section id="score"><h2>Score</h2><h3 class="route">POST /v1/score</h3>
+<p>Use <b>plum-1</b> for a single score. Send one nonblank string of 1–20,000 characters as JSON.</p>
+<pre><code>{"text":"Only the kettle answered."}</code></pre>
+<p>Illustrative response. The numbers below show the format only.</p>
+<pre><code>{"score_100": 67.2}</code></pre>
+</section>
+<section id="batch"><h2>Batch score</h2><h3 class="route">POST /v1/batch_score</h3>
+<p>Use <b>plum-1</b> to rank candidates. Send an array of 1–64 strings. The response wraps one <a href="#score">score object</a> per input in <code>results</code>, in the same order. The local batch route checks array size but does not apply the single-text length or whitespace checks to each item.</p>
+<pre><code>{"texts":["The room was empty.","Only the kettle answered."]}</code></pre>
+<h3>Use a batch as rewards</h3>
+<p>For 100 candidates, send 64 and then 36. Append the second set of results after the first. Keep each reward aligned with the candidate that produced it.</p>
+<pre><code>rewards = [item["score_100"] / 100 for item in results]</code></pre>
+</section>
+<section id="analyze"><h2>Analyze</h2><h3 class="route">POST /v1/analyze</h3>
+<p>Use <b>plum-1 trajectory</b> to forecast the final score. Send one nonblank text of 1–20,000 characters. Set <code>max_units</code> to an integer from 1 to 128. The default is 48.</p>
+<pre><code>{"text":"The kettle clicked. Nobody moved.","max_units":2}</code></pre>
+<p>With three or more nonempty lines, each line is a unit. Otherwise, the engine splits at sentence punctuation followed by whitespace, falling back to lines. Only the first <code>max_units</code> units enter the trajectory.</p>
+<h3>Follow a draft as it changes</h3>
+<p>Call Analyze again after each new sentence or line, sending the draft so far. Each call returns a snapshot in one JSON response. If requests overlap, display only the latest draft’s result.</p>
+<pre><code>{
+  "overall_score": 67.2,
+  "predicted_final_score": 70.84,
+  "trajectory": [
+    {"index": 1, "cumulative_score": 55.3, "predicted_final_score": 61.1},
+    {"index": 2, "cumulative_score": 67.2, "predicted_final_score": 70.8}
+  ]
+}</code></pre>
+<p>These values illustrate the format. <code>overall_score</code> rates the submitted draft. <code>predicted_final_score</code> forecasts the finished piece from the analyzed prefix. Both are rounded to two decimal places.</p>
+<p>Plot <code>trajectory</code> by <code>index</code>, starting at 1. At each step, <code>cumulative_score</code> rates the text through that unit and <code>predicted_final_score</code> forecasts the ending. Points use one decimal place.</p>
+<p>If the draft exceeds <code>max_units</code>, later units do not update the forecast. The overall score still uses the submitted text subject to the tokenizer limit.</p>
+</section>
+<section id="errors"><h2>Limits &amp; errors</h2>
+<div class="notice"><b>320 tokens</b> The default tokenizer truncates each plum-1 input at 320 tokens, including special tokens. A valid 20,000-character request can still lose its ending. Split long drafts into passages before scoring.</div>
+<p>plum-1 trajectory’s default position table has 64 positions. Later units reuse the last position. For fine-grained comparisons, keep each analysis within 64 units.</p>
+<dl><dt>400</dt><dd>Whitespace-only text on Score or Analyze. Trim it and check for content.</dd><dt>422</dt><dd>Invalid request shape or limit. Inspect the response’s detail array for the field and reason.</dd><dt>5xx</dt><dd>Check the server logs and /health. Confirm that both checkpoints and the tokenizer are available.</dd></dl>
+</section>
+<section id="access"><h2>Access &amp; keys</h2>
+<p>The local server has no API key check. Bind it to loopback and keep it private. Signing in to the server version of Plum creates a web session only. A response of <code>true</code> confirms that session.</p>
+<h3>Planned hosted access</h3>
+<p>The Playground will use your signed-in account. For server integrations, create a key in Dashboard → API Keys, save it when first displayed and send it as a bearer token. Keep keys out of browser code. To rotate, switch to a new key before revoking the old one.</p>
+</section>
+<section id="usage"><h2>Credits &amp; usage</h2>
+<p>Local runs use no Plum credits. The planned hosted service gives each new account 5,000 free credits. Playground and API calls will share a balance.</p>
+<dl><dt>Score</dt><dd>1 credit per text</dd><dt>Batch score</dt><dd>1 credit per text in the batch</dd><dt>Analyze</dt><dd>1 credit per document, including its trajectory</dd></dl>
+<p>For example, two batches of 64 and 36 count as two requests and 100 evaluations. Starting from 5,000 credits, that leaves 4,900. Failed requests will release reserved credits.</p>
+<p>Usage will show requests and evaluations separately. Billing will show top-ups and deductions. The <a href="pricing.html#estimate">pricing calculator ↗</a> estimates pack cost before your existing balance.</p></section>
+</main></div>
+<footer><a href="./"><img class="logo" src="assets/solid.svg" alt="Plum"></a><nav><a href="docs.html">Docs</a><a href="pricing.html">Pricing</a></nav></footer>
+</body></html>

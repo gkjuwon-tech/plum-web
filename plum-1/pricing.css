@@ -1,0 +1,73 @@
+@font-face{font-family:Figtree;src:url(assets/Figtree.ttf);font-weight:300 900;font-display:swap}
+*{box-sizing:border-box}
+html{background:#000;color:#faf7f1;font:450 clamp(16px,1.56vw,19px)/1.3 Figtree,sans-serif;letter-spacing:-.018em}
+body{margin:auto;width:min(78%,960px);--line:1px solid #555;--accent:#ff1749}
+.art{position:absolute;inset:0 0 auto;height:28.7rem;overflow:hidden;pointer-events:none;z-index:-1;opacity:.84;mask-image:linear-gradient(black 78%,transparent 100%)}
+.art img{width:100%;height:100%;position:absolute;object-fit:cover;object-position:50% 43%}
+.art img+img{object-fit:fill}
+.art:after{content:"";position:absolute;inset:0;background:linear-gradient(106deg,black 14%,#000e 26%,transparent 59%),linear-gradient(#0006,transparent 22%)}
+header,footer,nav,.heading{display:flex;align-items:center;justify-content:space-between}
+header{height:4.35rem;position:relative;font-size:.94rem}
+nav{gap:2.4rem}
+header nav{position:absolute;left:50%;transform:translateX(-50%)}
+.logo{display:block;width:4.65rem;filter:invert(1)}
+a{color:inherit;text-decoration:none}
+[aria-current]:after{content:"";display:inline-block;vertical-align:middle;background:var(--accent);width:.37rem;height:.37rem;border-radius:50%;margin-left:.36rem}
+h1,h2,p{margin:0}
+h1{font-size:2.85rem;letter-spacing:-.045em;font-weight:500}
+h2,output{font-size:1.76rem;letter-spacing:-.032em;font-weight:475;line-height:1.2}
+.intro{height:24rem;padding-top:3.35rem}
+.intro p{font-size:1.27rem;margin:.6rem 0 1.75rem}
+.start{display:inline-block;padding:.5rem 1.28rem;background:#faf6ef;color:black;border-radius:2rem;font-weight:600;font-size:.9rem}
+small,th{color:#c7c4c0;font-size:.91rem;font-weight:400}
+table{border-collapse:collapse;width:100%;margin-top:1.22rem;text-align:left;font-size:1.06rem}
+th,td{height:3rem;padding:0;border-bottom:var(--line)}
+th:first-child{width:27.4%}th:nth-child(2){width:20.4%}th:last-child{width:22%}
+td a{display:inline-block;padding:.7rem 0}
+a:hover,summary:hover,tr:focus-within a,tr:hover a,tbody:not(:hover) tr.best a{color:var(--accent)}
+.estimate{margin:7.3rem 0 5.5rem}
+.grid,.faq{display:grid;grid-template-columns:42% 1fr;gap:13.5%;margin-top:1.9rem}
+label{display:block;font-size:.92rem}
+label+label{margin-top:1.23rem}
+input{display:block;width:100%;margin-top:.58rem;padding:0 1rem;height:2.35rem;font:inherit;font-size:1.03rem;border:1px solid #858585;border-radius:5px;background:black;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+output{display:block;margin:.44rem 0;overflow-wrap:anywhere}
+.faq{grid-template-columns:32% 1fr;gap:4%}
+.faq h2{font-size:1.52rem;max-width:10em}
+details{border-bottom:var(--line)}
+summary{list-style:none;display:flex;justify-content:space-between;align-items:center;cursor:pointer;min-height:3.2rem;font-size:1.05rem}
+summary::-webkit-details-marker{display:none}
+summary:after{content:'+';font-size:1.6rem;font-weight:300}
+details[open] summary:after{content:'−'}
+details p{color:#c7c4c0;padding:0 2rem 1rem 0;font-size:.96rem;line-height:1.55}
+.faq>div{margin-top:-.7rem}
+footer{margin-top:4.7rem;border-top:var(--line);font-size:.84rem;padding:1.5rem 0 2.7rem}
+footer .logo{width:4.12rem}
+footer nav{gap:1.7rem}
+@media(max-width:800px){
+body{width:90%}
+.art{height:24rem}
+.intro{height:20rem}
+.intro p{max-width:58%}
+}
+@media(max-width:600px){
+header{font-size:.82rem}
+.logo{width:3.85rem}
+nav,footer nav{gap:1rem}
+.art{height:23rem;left:0}
+.art:after{background:linear-gradient(105deg,#000 5%,#000b 50%,#0001),linear-gradient(#0008,transparent)}
+.intro{padding-top:2rem;height:19rem}
+.intro p{font-size:1.08rem;max-width:70%}
+h2{font-size:1.35rem}
+.heading small{font-size:.74rem}
+th,td{font-size:clamp(11px,3.35vw,15px);height:3.4rem}
+th:nth-child(2){width:15%}th:last-child{width:26%}
+td:last-child{text-align:right}
+th{font-size:.74rem}
+.estimate{margin:4rem 0}
+.grid,.faq{grid-template-columns:1fr;gap:1.5rem}
+.grid>div:first-child{display:grid;grid-template-columns:1.4fr 1fr;gap:1rem}
+label+label{margin:0}
+.faq h2{max-width:none}
+footer{margin-top:3rem}
+}
