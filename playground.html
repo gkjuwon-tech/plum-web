@@ -60,7 +60,10 @@
   </footer>
 
   <script>
-    const SPACE_URL = "https://sdsdsdsdsdsdsd123-plum-engine.hf.space";
+    const ENDPOINTS = [
+      "https://78b854719cd93a1233.gradio.live",
+      "https://sdsdsdsdsdsdsd123-plum-engine.hf.space"
+    ];
 
     const PRESETS = {
       speech: `Four score and seven years ago our fathers brought forth on this continent, a new nation, conceived in Liberty, and dedicated to the proposition that all men are created equal.
@@ -103,21 +106,21 @@ Ultimately, true growth emerges when we embrace both light and shadow with quiet
       }[c]));
     }
 
-    async function callPlum(apiName, payload) {
-      const postRes = await fetch(`${SPACE_URL}/gradio_api/call/${apiName}`, {
+    async function callSingleEndpoint(baseUrl, apiName, payload) {
+      const postRes = await fetch(`${baseUrl}/gradio_api/call/${apiName}`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ data: payload })
       });
       if (!postRes.ok) {
-        throw new Error(`Model endpoint unavailable (${postRes.status}). Please retry in a few seconds.`);
+        throw new Error(`Endpoint unavailable (${postRes.status})`);
       }
       const { event_id } = await postRes.json();
       if (!event_id) throw new Error("No job ID returned.");
 
-      const sseRes = await fetch(`${SPACE_URL}/gradio_api/call/${apiName}/${event_id}`);
+      const sseRes = await fetch(`${baseUrl}/gradio_api/call/${apiName}/${event_id}`);
       if (!sseRes.ok) {
-        throw new Error(`Stream error (${sseRes.status}).`);
+        throw new Error(`Stream error (${sseRes.status})`);
       }
       const raw = await sseRes.text();
       const blocks = raw.split(/\n\n+/);
@@ -135,7 +138,19 @@ Ultimately, true growth emerges when we embrace both light and shadow with quiet
           return Array.isArray(parsed) ? parsed[0] : parsed;
         }
       }
-      throw new Error("Incomplete response. Please retry.");
+      throw new Error("Incomplete response.");
+    }
+
+    async function callPlum(apiName, payload) {
+      let lastErr = null;
+      for (const ep of ENDPOINTS) {
+        try {
+          return await callSingleEndpoint(ep, apiName, payload);
+        } catch (err) {
+          lastErr = err;
+        }
+      }
+      throw lastErr || new Error("All inference endpoints failed.");
     }
 
     $run.addEventListener("click", async () => {
