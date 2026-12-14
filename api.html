@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>API Access — PLUM</title>
+  <meta name="description" content="Request API access to PLUM-1 and PLUM-1 Trajectory for reward modeling, editorial pipelines, and real-time slop detection." />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header>
+    <div class="shell nav-inner">
+      <a class="brand" href="index.html">PLUM</a>
+      <nav>
+        <a href="index.html">Overview</a>
+        <a href="playground.html">Playground</a>
+        <a href="api.html" class="active">API</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="shell">
+    <h1>API Access</h1>
+    <p class="muted">
+      PLUM-1 and PLUM-1 Trajectory are available via private REST API for post-training
+      teams, publishers, and application developers. Submit your use case below and we
+      will follow up directly.
+    </p>
+
+    <hr />
+
+    <form id="api-form">
+      <input type="hidden" name="_subject" value="PLUM API Access Request" />
+      <input type="hidden" name="_captcha" value="false" />
+
+      <div class="field">
+        <label class="field-label" for="name">Name</label>
+        <input id="name" name="name" type="text" required placeholder="Jane Doe" />
+      </div>
+
+      <div class="field">
+        <label class="field-label" for="email">Work Email</label>
+        <input id="email" name="email" type="email" required placeholder="jane@company.com" />
+      </div>
+
+      <div class="field">
+        <label class="field-label" for="org">Organization or Project</label>
+        <input id="org" name="organization" type="text" required placeholder="Company, lab, or independent project" />
+      </div>
+
+      <div class="field">
+        <label class="field-label" for="usecase">Primary Use Case</label>
+        <select id="usecase" name="use_case" required>
+          <option value="">Select a use case</option>
+          <option value="Post-training / RL Reward Modeling">Post-training / RL Reward Modeling</option>
+          <option value="Editorial & Publishing">Editorial &amp; Publishing</option>
+          <option value="AI Slop Detection & Filtering">AI Slop Detection &amp; Filtering</option>
+          <option value="Real-time Generation Steering">Real-time Generation Steering</option>
+          <option value="Research / Evaluation">Research / Evaluation</option>
+          <option value="Other">Other</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label class="field-label" for="details">Details &amp; Expected Volume</label>
+        <textarea id="details" name="details" required placeholder="Briefly describe what you are building and your approximate monthly request volume."></textarea>
+      </div>
+
+      <button id="submit-btn" class="btn btn-primary" type="submit">Request Access</button>
+      <div id="form-status" class="muted" style="margin-top: 14px; font-size: 13px;"></div>
+    </form>
+
+    <hr />
+
+    <p class="muted" style="font-size: 13px;">
+      You can also reach us directly at <a href="mailto:gkjuwon@gmail.com" style="color: var(--fg);">gkjuwon@gmail.com</a>.
+    </p>
+  </main>
+
+  <footer>
+    <div class="shell footer-inner">
+      <span>PLUM</span>
+      <span><a href="playground.html">Try the Playground</a></span>
+    </div>
+  </footer>
+
+  <script>
+    const TARGET_EMAIL = "gkjuwon@gmail.com";
+    const $form = document.getElementById("api-form");
+    const $btn = document.getElementById("submit-btn");
+    const $status = document.getElementById("form-status");
+
+    $form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      $btn.disabled = true;
+      $status.textContent = "Sending request...";
+
+      const fd = new FormData($form);
+      const payload = Object.fromEntries(fd.entries());
+
+      try {
+        const res = await fetch(`https://formsubmit.co/ajax/${TARGET_EMAIL}`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "Accept": "application/json"
+          },
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        if (!res.ok || data.success === "false") {
+          throw new Error(data.message || "Submission could not be delivered.");
+        }
+        $form.reset();
+        $status.textContent = "Request received. We will follow up by email.";
+      } catch (err) {
+        const subject = encodeURIComponent(`PLUM API Access Request — ${payload.organization || ""}`);
+        const body = encodeURIComponent(
+          `Name: ${payload.name}\nEmail: ${payload.email}\nOrganization: ${payload.organization}\nUse Case: ${payload.use_case}\n\nDetails:\n${payload.details}`
+        );
+        $status.innerHTML = `Direct delivery is warming up. <a href="mailto:${TARGET_EMAIL}?subject=${subject}&body=${body}" style="color:#111;text-decoration:underline;">Click here to send via email</a>.`;
+      } finally {
+        $btn.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>

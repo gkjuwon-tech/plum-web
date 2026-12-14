@@ -4,400 +4,94 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>PLUM</title>
-  <style>
-    :root {
-      --bg: #ffffff;
-      --fg: #111111;
-      --muted: #666666;
-      --border: #e5e5e5;
-    }
-    * { box-sizing: border-box; }
-    html, body {
-      margin: 0;
-      padding: 0;
-      background: var(--bg);
-      color: var(--fg);
-      font-family: -apple-system, BlinkMacSystemFont, "Inter", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
-      font-size: 15px;
-      line-height: 1.65;
-      -webkit-font-smoothing: antialiased;
-    }
-    main {
-      max-width: 680px;
-      margin: 0 auto;
-      padding: 72px 24px 96px;
-    }
-    h1 {
-      font-size: 16px;
-      font-weight: 600;
-      letter-spacing: 0.04em;
-      margin: 0 0 28px;
-    }
-    p {
-      margin: 0 0 18px;
-      color: var(--fg);
-    }
-    .muted { color: var(--muted); }
-    hr {
-      border: 0;
-      border-top: 1px solid var(--border);
-      margin: 36px 0;
-    }
-    .presets {
-      display: flex;
-      gap: 14px;
-      flex-wrap: wrap;
-      margin-bottom: 10px;
-      font-size: 13px;
-    }
-    .presets button {
-      background: none;
-      border: 0;
-      padding: 0;
-      color: var(--muted);
-      text-decoration: underline;
-      text-underline-offset: 3px;
-      cursor: pointer;
-      font: inherit;
-    }
-    .presets button:hover { color: var(--fg); }
-    textarea {
-      width: 100%;
-      min-height: 160px;
-      padding: 14px;
-      border: 1px solid var(--border);
-      border-radius: 2px;
-      background: var(--bg);
-      color: var(--fg);
-      font: inherit;
-      resize: vertical;
-      outline: none;
-    }
-    textarea:focus { border-color: var(--fg); }
-    .controls {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      flex-wrap: wrap;
-      gap: 12px;
-      margin-top: 12px;
-    }
-    .mode-group {
-      display: flex;
-      gap: 14px;
-      font-size: 13px;
-      color: var(--muted);
-    }
-    .mode-group label {
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      cursor: pointer;
-    }
-    button.primary {
-      background: var(--fg);
-      color: var(--bg);
-      border: 1px solid var(--fg);
-      border-radius: 2px;
-      padding: 8px 18px;
-      font: inherit;
-      font-size: 14px;
-      cursor: pointer;
-    }
-    button.primary:disabled {
-      opacity: 0.4;
-      cursor: wait;
-    }
-    #status {
-      margin-top: 16px;
-      font-size: 13px;
-      color: var(--muted);
-      min-height: 20px;
-    }
-    #result {
-      margin-top: 28px;
-      display: none;
-    }
-    .summary-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
-      gap: 16px;
-      padding: 16px 0;
-      border-top: 1px solid var(--border);
-      border-bottom: 1px solid var(--border);
-      margin-bottom: 24px;
-    }
-    .metric-label {
-      font-size: 11px;
-      text-transform: uppercase;
-      letter-spacing: 0.06em;
-      color: var(--muted);
-    }
-    .metric-val {
-      font-size: 22px;
-      font-weight: 600;
-      font-variant-numeric: tabular-nums;
-      margin-top: 2px;
-    }
-    .axes {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 12px;
-      margin-bottom: 28px;
-      font-size: 13px;
-    }
-    .axes span {
-      display: block;
-      color: var(--muted);
-      font-size: 11px;
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
-    }
-    .axes strong {
-      font-weight: 600;
-      font-variant-numeric: tabular-nums;
-    }
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 13px;
-    }
-    th, td {
-      text-align: left;
-      padding: 8px 6px;
-      border-bottom: 1px solid var(--border);
-      vertical-align: top;
-    }
-    th {
-      font-size: 11px;
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
-      color: var(--muted);
-      font-weight: 500;
-    }
-    td.num, th.num {
-      text-align: right;
-      font-variant-numeric: tabular-nums;
-      white-space: nowrap;
-    }
-    td.mode {
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      font-size: 11px;
-      color: var(--muted);
-      white-space: nowrap;
-    }
-    footer {
-      margin-top: 56px;
-      font-size: 13px;
-      color: var(--muted);
-    }
-    footer a {
-      color: var(--fg);
-      text-underline-offset: 3px;
-    }
-  </style>
+  <meta name="description" content="PLUM builds compact evaluation models that measure writing craft and detect synthetic slop in real time." />
+  <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
-  <main>
-    <h1>PLUM</h1>
+  <header>
+    <div class="shell nav-inner">
+      <a class="brand" href="index.html">PLUM</a>
+      <nav>
+        <a href="index.html" class="active">Overview</a>
+        <a href="playground.html">Playground</a>
+        <a href="api.html">API</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="shell">
+    <h1>Taste, measured.</h1>
+
+    <p class="lead">
+      PLUM builds evaluation models for language quality. We measure genuine writing craft
+      and detect synthetic AI slop in real time—without relying on slow, prompt-sensitive
+      LLM-as-a-judge pipelines.
+    </p>
 
     <p>
-      PLUM is a 22 MB aesthetic judgment and trajectory engine for text.
-      It measures literary craft and detects AI slop in real time—without
-      an LLM-as-a-judge prompt, across Korean, English, and multilingual prose,
-      poetry, and lyrics.
+      As generated text becomes indistinguishable on the surface, surface-level fluency is
+      no longer a useful signal. Models that sound polished still collapse into generic
+      phrasing, hollow abstraction, and predictable cadence. PLUM models the underlying
+      structural and informational dynamics of language to separate real craft from
+      statistical filler across languages and genres.
     </p>
 
-    <p class="muted">
-      Stage 1 (PLUM-APEX V6, 14 MB) computes a 0–100 score and four craft axes
-      (torque, physicality, cadence, resolution) from 7-channel information-physics
-      dynamics. Stage 2 (PLUM-HORIZON V3, 8 MB) predicts the final score,
-      slop risk, and pacing mode line by line.
-    </p>
-
-    <hr />
-
-    <div class="presets">
-      <span class="muted">Try:</span>
-      <button type="button" data-preset="yi">이상 〈거울〉 (1933)</button>
-      <button type="button" data-preset="lincoln">Lincoln (1863)</button>
-      <button type="button" data-preset="slop">AI Slop Sample</button>
+    <div class="actions">
+      <a class="btn btn-primary" href="playground.html">Try Playground</a>
+      <a class="btn btn-secondary" href="api.html">Request API Access</a>
     </div>
 
-    <textarea id="input" placeholder="Paste any text, poem, speech, or lyrics..."></textarea>
+    <h2>Models</h2>
+    <ul class="spec-list">
+      <li>
+        <div class="spec-key">PLUM-1</div>
+        <div class="spec-val">
+          Holistic quality and slop evaluation. Outputs a calibrated 0–100 score,
+          classification verdict, and four craft dimensions: conceptual torque,
+          concreteness, cadence, and resolution.
+        </div>
+      </li>
+      <li>
+        <div class="spec-key">PLUM-1 Trajectory</div>
+        <div class="spec-val">
+          Sequential progression model. Evaluates text sentence by sentence to forecast
+          final quality, flag early slop drift, and classify structural pacing
+          (buildup, sustain, strike, resolve).
+        </div>
+      </li>
+    </ul>
 
-    <div class="controls">
-      <div class="mode-group">
-        <label><input type="radio" name="mode" value="analyze" checked /> Full Trajectory (APEX + HORIZON)</label>
-        <label><input type="radio" name="mode" value="score" /> Fast Score</label>
-      </div>
-      <button id="run" class="primary" type="button">Evaluate</button>
-    </div>
-
-    <div id="status"></div>
-
-    <section id="result">
-      <div class="summary-grid" id="summary"></div>
-      <div class="axes" id="axes"></div>
-      <div id="traj-wrap"></div>
-    </section>
-
-    <footer>
-      Built independently in Seoul.
-    </footer>
+    <h2>Applications</h2>
+    <ul class="spec-list">
+      <li>
+        <div class="spec-key">Post-Training &amp; RL</div>
+        <div class="spec-val">
+          Use PLUM-1 as a fast, deterministic reward signal for RLHF, DPO, and synthetic
+          data curation without judge-model verbosity bias.
+        </div>
+      </li>
+      <li>
+        <div class="spec-key">Editorial &amp; Publishing</div>
+        <div class="spec-val">
+          Score essays, journalism, fiction, speeches, and marketing copy consistently
+          across English, Korean, and multilingual corpora.
+        </div>
+      </li>
+      <li>
+        <div class="spec-key">Generation Control</div>
+        <div class="spec-val">
+          Monitor output trajectories mid-generation and intervene when a passage begins
+          drifting into generic filler.
+        </div>
+      </li>
+    </ul>
   </main>
 
-  <script>
-    const SPACE_URL = "https://sdsdsdsdsdsdsd123-plum-engine.hf.space";
-
-    const PRESETS = {
-      yi: `거울속에는소리가없소
-저렇게까지조용한세상은참없을것이오
-
-거울속에도내게귀가있소
-내말을못알아듣는딱한귀가두개나있소
-
-거울속의나는왼손잡이오
-내악수를받을줄모르는—악수를모르는왼손잡이오`,
-      lincoln: `Four score and seven years ago our fathers brought forth on this continent, a new nation, conceived in Liberty, and dedicated to the proposition that all men are created equal.
-Now we are engaged in a great civil war, testing whether that nation, or any nation so conceived and so dedicated, can long endure.
-We are met on a great battle-field of that war.`,
-      slop: `In today's fast-paced digital landscape, authenticity is more important than ever.
-When we pause to reflect on the delicate tapestry of human emotion, we realize that every journey begins with a single courageous step.
-Ultimately, true growth emerges when we embrace both light and shadow with quiet resilience.`
-    };
-
-    const $input = document.getElementById("input");
-    const $run = document.getElementById("run");
-    const $status = document.getElementById("status");
-    const $result = document.getElementById("result");
-    const $summary = document.getElementById("summary");
-    const $axes = document.getElementById("axes");
-    const $trajWrap = document.getElementById("traj-wrap");
-
-    document.querySelectorAll("[data-preset]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        $input.value = PRESETS[btn.dataset.preset] || "";
-        $input.focus();
-      });
-    });
-
-    function esc(s) {
-      return String(s).replace(/[&<>"']/g, (c) => ({
-        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
-      }[c]));
-    }
-
-    async function callPlum(apiName, payload) {
-      const postRes = await fetch(`${SPACE_URL}/gradio_api/call/${apiName}`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ data: payload })
-      });
-      if (!postRes.ok) {
-        throw new Error(`Engine unavailable (${postRes.status}). If waking up, retry in 10s.`);
-      }
-      const { event_id } = await postRes.json();
-      if (!event_id) throw new Error("No event_id returned.");
-
-      const sseRes = await fetch(`${SPACE_URL}/gradio_api/call/${apiName}/${event_id}`);
-      if (!sseRes.ok) {
-        throw new Error(`Stream error (${sseRes.status}).`);
-      }
-      const raw = await sseRes.text();
-      const blocks = raw.split(/\n\n+/);
-      for (const block of blocks) {
-        const lines = block.split("\n");
-        let ev = "";
-        let dataLine = "";
-        for (const ln of lines) {
-          if (ln.startsWith("event:")) ev = ln.slice(6).trim();
-          if (ln.startsWith("data:")) dataLine += ln.slice(5).trim();
-        }
-        if (ev === "error") throw new Error(dataLine || "Inference error");
-        if (ev === "complete" && dataLine) {
-          const parsed = JSON.parse(dataLine);
-          return Array.isArray(parsed) ? parsed[0] : parsed;
-        }
-      }
-      throw new Error("Incomplete response. Please retry.");
-    }
-
-    $run.addEventListener("click", async () => {
-      const text = $input.value.trim();
-      if (!text) return;
-      const mode = document.querySelector('input[name="mode"]:checked').value;
-
-      $run.disabled = true;
-      $status.textContent = "Running PLUM on GPU...";
-      $result.style.display = "none";
-
-      const t0 = performance.now();
-      try {
-        const data = mode === "score"
-          ? await callPlum("score", [text])
-          : await callPlum("analyze", [text, 24]);
-
-        if (data.error) throw new Error(data.error);
-
-        const score = data.overall_score ?? data.score_100;
-        const summaryItems = [
-          ["Score", Number(score).toFixed(2)],
-          ["Verdict", data.verdict || "-"]
-        ];
-        if (data.horizon_predicted_final !== undefined) {
-          summaryItems.push(["Horizon Pred", Number(data.horizon_predicted_final).toFixed(2)]);
-          summaryItems.push(["Slop Risk", `${Number(data.horizon_slop_risk_pct).toFixed(1)}%`]);
-        }
-        $summary.innerHTML = summaryItems.map(([k, v]) =>
-          `<div><div class="metric-label">${esc(k)}</div><div class="metric-val">${esc(v)}</div></div>`
-        ).join("");
-
-        const ax = data.axes || {};
-        $axes.innerHTML = ["torque", "physicality", "cadence", "resolution"].map((k) =>
-          `<div><span>${k}</span><strong>${ax[k] !== undefined ? Number(ax[k]).toFixed(1) : "-"}</strong></div>`
-        ).join("");
-
-        if (Array.isArray(data.trajectory) && data.trajectory.length) {
-          $trajWrap.innerHTML = `
-            <table>
-              <thead>
-                <tr>
-                  <th>#</th>
-                  <th>Unit</th>
-                  <th class="num">Line</th>
-                  <th class="num">Cum</th>
-                  <th class="num">Slop</th>
-                  <th>Mode</th>
-                </tr>
-              </thead>
-              <tbody>
-                ${data.trajectory.map((t) => `
-                  <tr>
-                    <td class="num muted">${t.index}</td>
-                    <td>${esc(t.text)}</td>
-                    <td class="num">${Number(t.line_score).toFixed(1)}</td>
-                    <td class="num">${Number(t.cumulative_score).toFixed(1)}</td>
-                    <td class="num">${Number(t.horizon_slop_risk_pct).toFixed(1)}%</td>
-                    <td class="mode">${esc(t.horizon_mode)}</td>
-                  </tr>
-                `).join("")}
-              </tbody>
-            </table>
-          `;
-        } else {
-          $trajWrap.innerHTML = "";
-        }
-
-        const sec = ((performance.now() - t0) / 1000).toFixed(2);
-        $status.textContent = `Done · ${sec}s`;
-        $result.style.display = "block";
-      } catch (err) {
-        $status.textContent = `Error: ${err.message}`;
-      } finally {
-        $run.disabled = false;
-      }
-    });
-  </script>
+  <footer>
+    <div class="shell footer-inner">
+      <span>PLUM</span>
+      <span>Contact: <a href="mailto:gkjuwon@gmail.com">gkjuwon@gmail.com</a></span>
+    </div>
+  </footer>
 </body>
 </html>

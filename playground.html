@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Playground — PLUM</title>
+  <meta name="description" content="Evaluate text quality and real-time slop trajectories with PLUM-1 and PLUM-1 Trajectory." />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header>
+    <div class="shell nav-inner">
+      <a class="brand" href="index.html">PLUM</a>
+      <nav>
+        <a href="index.html">Overview</a>
+        <a href="playground.html" class="active">Playground</a>
+        <a href="api.html">API</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="shell">
+    <h1>Playground</h1>
+    <p class="muted">
+      Paste any passage in English, Korean, or another supported language to evaluate
+      writing craft and real-time slop risk.
+    </p>
+
+    <div class="presets">
+      <span class="muted">Examples:</span>
+      <button type="button" data-preset="speech">Historical Speech</button>
+      <button type="button" data-preset="essay">Literary Essay</button>
+      <button type="button" data-preset="slop">Synthetic AI Slop</button>
+    </div>
+
+    <textarea id="input" placeholder="Paste an essay, article, speech, story, or draft..."></textarea>
+
+    <div class="controls">
+      <div class="mode-group">
+        <label><input type="radio" name="mode" value="analyze" checked /> PLUM-1 Trajectory</label>
+        <label><input type="radio" name="mode" value="score" /> PLUM-1 (Fast)</label>
+      </div>
+      <button id="run" class="btn btn-primary" type="button">Evaluate</button>
+    </div>
+
+    <div id="status"></div>
+
+    <section id="result">
+      <div class="summary-grid" id="summary"></div>
+      <div class="axes" id="axes"></div>
+      <div id="traj-wrap"></div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="shell footer-inner">
+      <span>PLUM</span>
+      <span>Need higher throughput? <a href="api.html">Request API access</a></span>
+    </div>
+  </footer>
+
+  <script>
+    const SPACE_URL = "https://sdsdsdsdsdsdsd123-plum-engine.hf.space";
+
+    const PRESETS = {
+      speech: `Four score and seven years ago our fathers brought forth on this continent, a new nation, conceived in Liberty, and dedicated to the proposition that all men are created equal.
+Now we are engaged in a great civil war, testing whether that nation, or any nation so conceived and so dedicated, can long endure.
+We are met on a great battle-field of that war.
+We have come to dedicate a portion of that field, as a final resting place for those who here gave their lives that that nation might live.`,
+      essay: `The kitchen light stayed on all winter because the switch had rusted halfway inside the plaster.
+No one bothered to fix it; we simply ate dinner in the pale glare and watched moths circle the bulb until they fell onto the oilcloth.
+Later, when the house was sold, the inspector wrote "minor electrical defect" on a clipboard, as if a decade of yellow evenings could be repaired with a screwdriver.`,
+      slop: `In today's fast-paced digital landscape, authenticity is more important than ever.
+When we pause to reflect on the delicate tapestry of human emotion, we realize that every journey begins with a single courageous step.
+Ultimately, true growth emerges when we embrace both light and shadow with quiet resilience and unwavering purpose.`
+    };
+
+    const VERDICT_LABELS = {
+      MASTERPIECE: "Exceptional",
+      HUMAN_CRAFT: "Strong Craft",
+      MIXED: "Mixed",
+      AI_SLOP: "Synthetic Slop"
+    };
+
+    const $input = document.getElementById("input");
+    const $run = document.getElementById("run");
+    const $status = document.getElementById("status");
+    const $result = document.getElementById("result");
+    const $summary = document.getElementById("summary");
+    const $axes = document.getElementById("axes");
+    const $trajWrap = document.getElementById("traj-wrap");
+
+    document.querySelectorAll("[data-preset]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        $input.value = PRESETS[btn.dataset.preset] || "";
+        $input.focus();
+      });
+    });
+
+    function esc(s) {
+      return String(s).replace(/[&<>"']/g, (c) => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[c]));
+    }
+
+    async function callPlum(apiName, payload) {
+      const postRes = await fetch(`${SPACE_URL}/gradio_api/call/${apiName}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ data: payload })
+      });
+      if (!postRes.ok) {
+        throw new Error(`Model endpoint unavailable (${postRes.status}). Please retry in a few seconds.`);
+      }
+      const { event_id } = await postRes.json();
+      if (!event_id) throw new Error("No job ID returned.");
+
+      const sseRes = await fetch(`${SPACE_URL}/gradio_api/call/${apiName}/${event_id}`);
+      if (!sseRes.ok) {
+        throw new Error(`Stream error (${sseRes.status}).`);
+      }
+      const raw = await sseRes.text();
+      const blocks = raw.split(/\n\n+/);
+      for (const block of blocks) {
+        const lines = block.split("\n");
+        let ev = "";
+        let dataLine = "";
+        for (const ln of lines) {
+          if (ln.startsWith("event:")) ev = ln.slice(6).trim();
+          if (ln.startsWith("data:")) dataLine += ln.slice(5).trim();
+        }
+        if (ev === "error") throw new Error(dataLine || "Inference error.");
+        if (ev === "complete" && dataLine) {
+          const parsed = JSON.parse(dataLine);
+          return Array.isArray(parsed) ? parsed[0] : parsed;
+        }
+      }
+      throw new Error("Incomplete response. Please retry.");
+    }
+
+    $run.addEventListener("click", async () => {
+      const text = $input.value.trim();
+      if (!text) return;
+      const mode = document.querySelector('input[name="mode"]:checked').value;
+
+      $run.disabled = true;
+      $status.textContent = mode === "score" ? "Running PLUM-1..." : "Running PLUM-1 Trajectory...";
+      $result.style.display = "none";
+
+      const t0 = performance.now();
+      try {
+        const data = mode === "score"
+          ? await callPlum("score", [text])
+          : await callPlum("analyze", [text, 24]);
+
+        if (data.error) throw new Error(data.error);
+
+        const score = data.overall_score ?? data.score_100;
+        const verdict = VERDICT_LABELS[data.verdict] || data.verdict || "-";
+
+        const summaryItems = [
+          ["Score", Number(score).toFixed(2)],
+          ["Classification", verdict]
+        ];
+        if (data.horizon_predicted_final !== undefined) {
+          summaryItems.push(["Projected Final", Number(data.horizon_predicted_final).toFixed(2)]);
+          summaryItems.push(["Slop Risk", `${Number(data.horizon_slop_risk_pct).toFixed(1)}%`]);
+        }
+
+        $summary.innerHTML = summaryItems.map(([k, v]) =>
+          `<div><div class="metric-label">${esc(k)}</div><div class="metric-val">${esc(v)}</div></div>`
+        ).join("");
+
+        const ax = data.axes || {};
+        const axisMap = [
+          ["torque", "Torque"],
+          ["physicality", "Concreteness"],
+          ["cadence", "Cadence"],
+          ["resolution", "Resolution"]
+        ];
+        $axes.innerHTML = axisMap.map(([key, label]) =>
+          `<div><span>${label}</span><strong>${ax[key] !== undefined ? Number(ax[key]).toFixed(1) : "-"}</strong></div>`
+        ).join("");
+
+        if (Array.isArray(data.trajectory) && data.trajectory.length) {
+          $trajWrap.innerHTML = `
+            <table>
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>Segment</th>
+                  <th class="num">Segment</th>
+                  <th class="num">Cumulative</th>
+                  <th class="num">Slop Risk</th>
+                  <th>Pacing</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${data.trajectory.map((t) => `
+                  <tr>
+                    <td class="num muted">${t.index}</td>
+                    <td>${esc(t.text)}</td>
+                    <td class="num">${Number(t.line_score).toFixed(1)}</td>
+                    <td class="num">${Number(t.cumulative_score).toFixed(1)}</td>
+                    <td class="num">${Number(t.horizon_slop_risk_pct).toFixed(1)}%</td>
+                    <td class="mode">${esc(t.horizon_mode)}</td>
+                  </tr>
+                `).join("")}
+              </tbody>
+            </table>
+          `;
+        } else {
+          $trajWrap.innerHTML = "";
+        }
+
+        const sec = ((performance.now() - t0) / 1000).toFixed(2);
+        $status.textContent = `Completed in ${sec}s`;
+        $result.style.display = "block";
+      } catch (err) {
+        $status.textContent = `Error: ${err.message}`;
+      } finally {
+        $run.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>
