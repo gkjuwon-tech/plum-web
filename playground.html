@@ -61,7 +61,7 @@
 
   <script>
     const ENDPOINTS = [
-      "https://f35bd44e37402815a3.gradio.live",
+      "https://b11c83380a56788022.gradio.live",
       "https://sdsdsdsdsdsdsd123-plum-engine.hf.space"
     ];
 
@@ -167,7 +167,7 @@ Ultimately, true growth emerges when we embrace both light and shadow with quiet
       try {
         const data = mode === "score"
           ? await callPlum("score", [text])
-          : await callPlum("analyze", [text, 24]);
+          : await callPlum("analyze", [text, 128]);
 
         if (data.error) throw new Error(data.error);
 
