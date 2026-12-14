@@ -165,22 +165,7 @@ pre span:before{width:20px;margin-right:10px}
 @media(prefers-reduced-motion:reduce){#studio *{animation:none!important;transition:none!important}#studio.busy #writing:after{display:none}}
 
 #keys header{padding-bottom:24px;border-bottom:var(--line)}
-.keyhero{position:relative;height:clamp(170px,23vh,270px);display:flex;align-items:center;overflow:hidden;border-bottom:var(--line)}
-.keyhero canvas,#keybox canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;margin:0}
-.keyhero h2{position:relative;font-size:16px;font-weight:510;z-index:1}
-#keys table{min-width:0;margin-top:14px}
-#keys th,#keys td{font-family:Figtree,sans-serif;font-size:14px;height:62px;overflow-wrap:anywhere}
-#keys th{width:20%;height:43px;color:#aaa;font-size:13px}
-#keys th:nth-child(2){width:33%}
-#keys th:last-child{width:7%}
-#keys td:nth-child(2){font:13px monospace;color:#dedbd6}
-#keys td:last-child{text-align:right;padding-right:0;position:relative}
-#keys td button{height:33px;min-width:34px;border-radius:5px;letter-spacing:2px}
-#keys td button:hover,#keys td button[aria-expanded=true]{background:#171717}
-#keys .kmenu{position:absolute;right:0;top:80%;z-index:3;background:#171717;padding:5px;border:var(--line);border-radius:7px;box-shadow:0 8px 30px #000a;width:146px}
-#keys .kmenu button{display:block;width:100%;padding:0 12px;letter-spacing:0;text-align:left;font-size:13px}
-#keys .kmenu button:hover{background:#262626}
-.kmenu button:last-child,#kerror{color:#ff5477}
+#kerror{color:#ff5477}
 #nokeys{text-align:center;margin-top:70px}
 #nokeys p,#keynotice,#keybody p{color:#aaa;font-size:13px;line-height:1.55}
 #keynotice:empty,#kerror:empty{display:none}
@@ -188,7 +173,6 @@ pre span:before{width:20px;margin-right:10px}
 #keybox[open]{animation:enter .2s ease-out}
 @keyframes enter{from{transform:translateY(6px);opacity:.4}}
 #keybox::backdrop{background:#000b;backdrop-filter:blur(2px)}
-#keybox canvas{left:auto;right:40px;top:-9px;width:45%;height:66px;opacity:.8}
 #ktitle{position:relative;font-size:21px;letter-spacing:-.035em;font-weight:560;margin-bottom:31px}
 #kx{position:absolute;right:16px;top:13px;height:28px;width:28px;font-size:21px;z-index:2}
 #keybody input,#keybody textarea{display:block;background:#101010;color:#fff;border:1px solid #606060;border-radius:5px;width:100%;margin-top:8px;padding:10px 12px;font:inherit}
@@ -199,17 +183,6 @@ pre span:before{width:20px;margin-right:10px}
 #kconfirm.danger{background:#e40a3c;color:white}
 #keybox button:disabled{opacity:.45}
 @media(max-width:760px){
-.keyhero{height:138px}
-#keys thead{display:none}
-#keys tbody,#keys table{display:block}
-#keys tr{display:grid;grid-template-columns:1fr auto auto;padding:15px 0;gap:8px;border-bottom:var(--line)}
-#keys td{border:none;height:auto;padding:0}
-#keys td:nth-child(2){grid-row:2;grid-column:1/4}
-#keys td:last-child{grid-row:1;grid-column:3}
-#keys td:nth-child(3),#keys td:nth-child(4){grid-row:3;color:#aaa;font-size:11px}
-#keys td:nth-child(3):before{content:"Created "}
-#keys td:nth-child(4):before{content:"Used "}
-#keys td:first-child{grid-column:1/3;align-self:center}
 #keybox{padding:23px}
 }
 #meter header{padding-bottom:24px;border-bottom:var(--line)}
@@ -251,4 +224,34 @@ pre span:before{width:20px;margin-right:10px}
 .ulog input{width:125px}
 .ulog h2{font-size:16px}
 .udates{font-size:11px}
+}
+.keymeta{display:flex;justify-content:space-between;align-items:center;margin:30px 0}
+#keycount{color:#edabb5}
+#keywork:not([hidden]){display:grid;grid-template-columns:1fr 30%;gap:5%;min-height:clamp(290px,43vh,530px)}
+#keylist{min-width:0}
+#keylist button{position:relative;display:grid;grid-template-columns:9% 1fr auto;align-items:center;width:100%;text-align:left;padding:14px 12px 14px 6px;isolation:isolate;font-size:clamp(20px,1.85vw,32px);font-weight:430;letter-spacing:-.03em;color:#faf6ec}
+#keylist button:before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#31000988,#5a001633,#160008aa),url(assets/4.webp) center 48%/cover;mask-image:linear-gradient(100deg,#000 35%,transparent 96%);z-index:-1;opacity:0;transition:opacity .2s}
+#keylist button:hover:before{opacity:.36}
+#keylist button[aria-pressed=true]:before{opacity:1}
+#keylist span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#keylist small,#keylist code{color:#999;font:13px monospace;letter-spacing:0}
+#keylist [aria-pressed=true] :is(small,code){color:white}
+#inspect{min-width:0;padding:13px 0}
+#keyname{font-weight:530;overflow-wrap:anywhere;font-size:22px;margin-bottom:8px}
+#keymask{color:#bbb;overflow-wrap:anywhere}
+#inspect dl{display:grid;grid-template-columns:auto 1fr;gap:16px 0;margin:24px 0;padding:22px 0;border-block:var(--line)}
+#inspect dt,.keycheck p{color:#aaa}
+#inspect dd{text-align:right;margin:0}
+#krevoke{color:#ff5573;font-size:13px}
+.keycheck{border-top:var(--line);padding-top:24px;font-size:13px}
+.keycheck h2{margin-right:auto}
+#checkcmd{padding:18px;background:#090909;border:1px solid #292929;border-radius:5px;color:#ecc4cb;white-space:pre-wrap;overflow-wrap:anywhere}
+#keybox{border-color:#393939}
+@media(max-width:800px){
+#keywork:not([hidden]){display:block}
+#inspect{margin:20px 0;border-top:var(--line);padding-top:20px}
+#keylist button{grid-template-columns:12% 1fr auto;padding-right:2px}
+#keylist code,#keylist small,#keynotice,#keycount{font-size:11px}
+.keymeta{margin:22px 0}
+#checkcmd{font-size:11px;padding:10px}
 }

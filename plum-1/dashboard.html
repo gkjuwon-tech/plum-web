@@ -78,13 +78,22 @@
 <dialog><button id="close" aria-label="Close">×</button><h2></h2><div id="panel"></div></dialog>
 <main id="keys" hidden>
 <header><h1>API Keys</h1><button class="primary" data-panel="Create API key">＋ Create API key</button></header>
-<div class="keyhero"><h2 id="keycount">Loading keys…</h2><canvas aria-hidden="true"></canvas></div>
-<p id="keynotice" role="status"></p>
-<table aria-label="Active API keys"><thead><tr><th>Name</th><th>Key</th><th>Created</th><th>Last used</th><th aria-label="Actions"></th></tr></thead><tbody></tbody></table>
+<div class="keymeta"><code id="keycount">Loading keys…</code><span id="keynotice" role="status"></span></div>
+<div id="keywork" hidden>
+<div id="keylist" aria-label="Active keys"></div>
+<section id="inspect" aria-live="polite">
+<h2 id="keyname"></h2><code id="keymask"></code>
+<dl><dt>Created</dt><dd id="kcreated"></dd><dt>Last used</dt><dd id="kused"></dd></dl>
+<button id="krevoke">Revoke key</button>
+</section>
+</div>
 <div id="nokeys" hidden><h2>Create your first key</h2><p>Use a separate key for each project.</p><button data-panel="Create API key" class="outline">Create API key ↗</button></div>
+<section class="keycheck"><div class="row"><h2>Verify a key</h2><button id="copycheck">Copy cURL</button></div>
+<p>Set PLUM_API_URL and PLUM_API_KEY in your terminal.</p>
+<pre id="checkcmd">curl "$PLUM_API_URL/v1/key/check" \
+  -H "Authorization: Bearer $PLUM_API_KEY"</pre></section>
 </main>
 <dialog id="keybox" aria-labelledby="ktitle">
-<canvas aria-hidden="true"></canvas>
 <button id="kx" aria-label="Close dialog">×</button>
 <h2 id="ktitle"></h2>
 <form id="keyform">

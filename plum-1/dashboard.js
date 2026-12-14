@@ -253,36 +253,12 @@ else fetch('/api/overview').then(r=>{
 
 const box=$('#keybox'), confirmKey=$('#kconfirm'), cancelKey=$('#kcancel')
 const previewKeys=!!window.PLUM_PREVIEW
+if(previewKeys) $(".keycheck p").textContent='Use a live API key for this check. Demo keys cannot authenticate.'
 let keyItems=['production','training','local-test'].map((name,i)=>({
  id:String(i),name,mask:['plm_sk_4f9c2d••••••••e3b1','plm_sk_6a2cbb••••••••7c94','plm_sk_b8f79a••••••••a6d0'][i],
  created:Date.UTC(2026,10,24-i*6),lastUsed:i===2?null:Date.UTC(2026,11,14-i)
 }))
 if(!previewKeys)keyItems=[]
-function drawSilk(c){
- const w=c.clientWidth,h=c.clientHeight
- if(!w||!h)return
- const r=Math.min(3,devicePixelRatio*1.5)
- c.width=w*r;c.height=h*r
- const ctx=c.getContext('2d')
- ctx.scale(r,r)
- const small=c.parentNode===box
- const nx=Math.round(w/(small?4:7.5)),ny=small?22:36
- ctx.fillStyle='#ff003f'
- for(let i=0;i<=nx;i++){
-  const x=i/nx
-  const u=small?x*0.64+.36:x
-  for(let j=0;j<ny;j++){
-   const v=j/ny
-   const px=x*w+Math.sin(9*u+v*4)*h*.08
-   const py=h*(.78-.5*u+.17*Math.sin(10*u+v*2)+(.5-v)*(.25+u*u*.92)*Math.cos(7*u-1.3)+.08*Math.cos(11*u+v*3))
-   ctx.globalAlpha=Math.min(1,Math.max(0,(x-(small?.04:.13))*3.4))*Math.min(1,Math.max(0,py/h*6),Math.max(0,(h-py)/h*8))*Math.sin(.2+v*2.7)
-   ctx.beginPath()
-   ctx.arc(px,py,(small?.42:.57)*(1+u*u*2.9+Math.sin(u*8+v*5)*.5),0,Math.PI*2)
-   ctx.fill()
-  }
- }
-}
-document.querySelectorAll('#keys canvas,#keybox canvas').forEach(c=>new ResizeObserver(()=>drawSilk(c)).observe(c))
 let revision=0, pending=false
 const keyDate=n=>n?new Date(n).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric',timeZone:'UTC'}):'Never'
 async function keyRequest(method='GET',item){
@@ -301,44 +277,41 @@ async function loadKeys(){
   renderKeys()
  }catch(e){$('#keynotice').textContent=e.message}
 }
-function hideMenu(){
- $('#keys .kmenu')?.remove()
- $('#keys [aria-expanded=true]')?.setAttribute('aria-expanded',false)
-}
-document.addEventListener('click',e=>{if(!e.target.closest('#keys td button'))hideMenu()})
-document.addEventListener('keydown',e=>{if(e.key==='Escape')hideMenu()})
+let activeKey
 function renderKeys(){
- const body=$('#keys tbody')
- body.replaceChildren()
+ const list=$('#keylist')
+ list.replaceChildren()
  $('#keycount').textContent=keyItems.length+' active key'+(keyItems.length===1?'':'s')
- $('#keynotice').textContent=previewKeys?'Preview · Example keys only. Changes reset on reload.':''
+ $('#keynotice').textContent=previewKeys?'Demo keys · Changes reset on reload':'Dates in UTC'
  $('#nokeys').hidden=!!keyItems.length
- for(const item of keyItems){
-  const tr=body.insertRow()
-  for(const text of [item.name,item.mask,keyDate(item.created),keyDate(item.lastUsed)])tr.insertCell().textContent=text
-  const cell=tr.insertCell()
-  const trigger=document.createElement('button')
-  trigger.textContent='•••'
-  trigger.setAttribute('aria-label','Manage '+item.name)
-  trigger.setAttribute('aria-expanded','false')
-  cell.append(trigger)
-  trigger.onclick=()=>{
-   const opened=trigger.getAttribute('aria-expanded')==='true'
-   hideMenu()
-   if(opened)return
-   trigger.setAttribute('aria-expanded','true')
-   const menu=document.createElement('div')
-   menu.className='kmenu'
-   for(const label of ['Key details','Revoke key']){
-    const action=document.createElement('button')
-    action.textContent=label
-    action.onclick=()=>{hideMenu();keyDialog(label,item)}
-    menu.append(action)
-   }
-   cell.append(menu)
-   menu.firstChild.focus()
-  }
+ $('#keywork').hidden=!keyItems.length
+ function inspect(item){
+  activeKey=item.id
+  for(const button of list.children)button.setAttribute('aria-pressed',button.dataset.id===item.id)
+  $('#keyname').textContent=item.name
+  $('#keymask').textContent=item.mask
+  $('#kcreated').textContent=keyDate(item.created)
+  $('#kused').textContent=keyDate(item.lastUsed)
+  $('#krevoke').onclick=()=>keyDialog('Revoke key',item)
  }
+ keyItems.forEach((item,i)=>{
+  const b=document.createElement('button')
+  b.dataset.id=item.id
+  for(const [tag,text] of [['small',String(i+1).padStart(2,'0')],['span',item.name],['code','•••• '+item.mask.slice(-4)]]){
+   const el=document.createElement(tag)
+   el.textContent=text
+   b.append(el)
+  }
+  b.onclick=()=>inspect(item)
+  list.append(b)
+ })
+ if(keyItems.length)inspect(keyItems.find(k=>k.id===activeKey)||keyItems[0])
+}
+$('#copycheck').onclick=async e=>{
+ const b=e.currentTarget
+ try{await navigator.clipboard.writeText($('#checkcmd').textContent);b.textContent='Copied ✓'}
+ catch{getSelection().selectAllChildren($('#checkcmd'));b.textContent='Select & copy'}
+ setTimeout(()=>b.textContent='Copy cURL',1600)
 }
 function openKey(){keyDialog('Create API key')}
 function keyDialog(title,item,secret){
@@ -400,7 +373,7 @@ function keyDialog(title,item,secret){
      data={key,item:{id:crypto.randomUUID(),mask:key.slice(0,12)+'••••••••'+key.slice(-4),name,created:Date.now()}}
     }else data=await keyRequest('POST',name)
     revision++
-    keyItems.unshift(data.item)
+    activeKey=data.item.id;keyItems.unshift(data.item)
     renderKeys()
     keyDialog('API key created',data.item,data.key)
    }else{
