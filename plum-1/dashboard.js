@@ -9,66 +9,58 @@ const paths=[
 'M10 2H14L15 5 18 4 21 7 20 10 23 11V14L20 15 21 18 18 21 15 20 14 22H10L9 20 6 21 3 18 4 15 1 14V11L4 10 3 7 6 4 9 5Z M16 12A4 4 0 1 1 8 12A4 4 0 1 1 16 12'
 ]
 document.querySelectorAll('nav>*').forEach((el,i)=>el.insertAdjacentHTML('afterbegin','<svg aria-hidden="true" viewBox="0 0 24 24"><path d="'+paths[i]+'"/></svg>'))
-function wave(){
- const c=$('canvas'),w=c.clientWidth,h=c.clientHeight
- const ratio=devicePixelRatio*2
- c.width=w*ratio;c.height=h*ratio
- const ctx=c.getContext('2d')
- ctx.scale(w*ratio/320,h*ratio/116)
- ctx.fillStyle='#ff003d'
- for(let i=-2;i<52;i++)for(let j=0;j<21;j++){
-  const u=i/49,v=j/20
-  const x=u*320+9*Math.sin(v*4+u*8)
-  const y=52+v*76-45*u+22*Math.sin(6*u+v*3.4-1.5)+9*Math.sin(u*10+v*3)
-  ctx.globalAlpha=Math.max(0,Math.min(1,(120-y)/30,(x+4)/46,y/24))
-  ctx.beginPath();ctx.ellipse(x,y,1.18+.63*Math.sin(u*9+v),1.03+.42*Math.sin(v*6+u*12),-.25,0,7);ctx.fill()
- }
-}
 let state,days=[]
 const dateLabel=d=>new Date(d).toLocaleDateString('en-US',{month:'short',day:'numeric',timeZone:'UTC'})
 function draw(){
  if(!state)return
  days=state.days.slice(-Number($('select').value))
  const total=k=>format(days.reduce((n,d)=>n+d[k],0))
- $('#evaluations').textContent=total('evaluations')+' evaluations'
- $('#requests').textContent=total('requests')+' requests'
+ $('#evaluations').textContent=total('evaluations')
+ $('#requests').textContent=total('requests')
  const svg=$('#plot svg'),w=svg.clientWidth,h=svg.clientHeight
- const peak=Math.max(6,...days.flatMap(d=>[d.requests,d.evaluations]))
- const unit=10**Math.floor(Math.log10(peak/6))
- const step=Math.max(1,Math.ceil(peak/6/unit)*unit)
+ if(!w||!h)return
+ const peak=Math.max(4,...days.flatMap(d=>[d.requests,d.evaluations]))
+ const unit=10**Math.floor(Math.log10(peak/4))
+ const step=Math.max(1,Math.ceil(peak/4/unit)*unit)
  const left=step>100?55:32
- const x=i=>left+i*(w-left-22)/(days.length-1)
- const y=n=>h-27-n*(h-38)/(step*6)
+ const x=i=>left+i*(w-left-26)/(days.length-1)
+ const y=n=>h-27-n*(h-38)/(step*4)
  let html=''
- for(let i=0;i<=6;i++){
+ for(let i=0;i<=4;i++){
   const top=y(i*step)
-  html+='<path stroke="#353535" d="M'+left+' '+top+'H'+w+'"/><text fill="#bbb" x="'+(left-8)+'" y="'+(top+4)+'" text-anchor="end">'+format(i*step)+'</text>'
+  html+='<path stroke="#262626" d="M'+left+' '+top+'H'+w+'"/><text fill="#bbb" x="'+(left-8)+'" y="'+(top+4)+'" text-anchor="end">'+format(i*step)+'</text>'
  }
  const ticks=w<450?3:5
  for(let j=0;j<ticks;j++){
   const i=Math.floor(j*(days.length-1)/(ticks-1))
   html+='<text fill="#ccc" x="'+x(i)+'" y="'+(h-3)+'" text-anchor="middle">'+dateLabel(days[i].date)+'</text>'
  }
- for(const [key,color] of [['evaluations','#ff003f'],['requests','#aaa']]){
-  html+='<polyline stroke="'+color+'" stroke-width="1.85" points="'+days.map((d,i)=>x(i)+','+y(d[key])).join(' ')+'"/>'
- }
+ const path=key=>days.map((d,i)=>(i?'L':'M')+x(i)+' '+y(d[key])).join('')
+ const line=path('evaluations')
+ html+='<defs><pattern id="dots" width="4" height="4" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r=".92" fill="#ff1047"/></pattern></defs>'
+ html+='<path fill="url(#dots)" opacity=".68" d="'+line+'V'+y(0)+'H'+left+'Z"/>'
+ html+='<path d="'+line+'" stroke="#ff1047" stroke-width="1.6"/><path d="'+path('requests')+'" stroke="#ece3d9" stroke-dasharray="2 4" stroke-width="1.2"/>'
+ const focus=i=>'<path stroke="#777" stroke-dasharray="1 4" d="M'+x(i)+' 8V'+y(0)+'"/><circle cx="'+x(i)+'" cy="'+y(days[i].evaluations)+'" r="4" fill="#ff1047" stroke="white" stroke-width="1.8"/>'
+ html+='<g id="focusday">'+focus(days.length-1)+'</g>'
  svg.innerHTML=html
  const tip=$('#tip')
  tip.hidden=true
  svg.onpointermove=e=>{
-  const i=Math.min(days.length-1,Math.max(0,Math.round((e.clientX-svg.getBoundingClientRect().left-left)/(w-left-22)*(days.length-1))))
+  const i=Math.min(days.length-1,Math.max(0,Math.round((e.clientX-svg.getBoundingClientRect().left-left)/(w-left-26)*(days.length-1))))
+  $("#focusday").innerHTML=focus(i)
   const d=days[i]
   tip.hidden=false
   tip.textContent=dateLabel(d.date)+' UTC\n'+format(d.evaluations)+' evaluations\n'+format(d.requests)+' requests'
   tip.style.left=Math.max(0,Math.min(x(i),w-tip.offsetWidth))+'px'
  }
- svg.onpointerleave=()=>tip.hidden=true
+ svg.onpointerleave=()=>{tip.hidden=true;$("#focusday").innerHTML=focus(days.length-1)}
 }
 function render(data){
  state=data
  $('#username').textContent=data.name
  $('#avatar').textContent=data.name.slice(0,1).toUpperCase()
  $('#balance').textContent=format(data.balance)
+ document.getElementById('balance').style.setProperty('--fit',Math.min(28,126/format(data.balance).length)+'cqw')
  $('#reserved').textContent=format(data.reserved)+' reserved'
  const body=$('tbody')
  body.replaceChildren()
@@ -84,7 +76,7 @@ function render(data){
  draw()
 }
 $('select').onchange=draw
-new ResizeObserver(()=>{wave();draw()}).observe($('#plot'))
+new ResizeObserver(()=>{draw()}).observe($('#plot'))
 const snippets=[
 `curl "$PLUM_API_URL/v1/score" \\
   -H "Authorization: Bearer $PLUM_API_KEY" \\
