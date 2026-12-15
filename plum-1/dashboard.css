@@ -189,17 +189,34 @@ pre span:before{width:20px;margin-right:10px}
 .ufilters,.umetrics,.ulog,.upages,.udates,.ubars{display:flex;gap:10px;align-items:center}
 .ufilters{margin:22px 0 30px;flex-wrap:wrap}
 #meter select,.ulog input{border:1px solid #393939;height:31px;font:500 13px Figtree;color:#ddd;background:#090909;border-radius:5px;max-width:190px}
-.umetrics{gap:6vw}
-.umetrics button{text-align:left;font-size:13px;color:#999}
-.umetrics strong{display:block;font-size:36px;font-weight:460;letter-spacing:-.04em;color:#eee;margin-top:4px}
-.umetrics button[aria-pressed=true],.umetrics button:hover{color:white}
-.umetrics button[aria-pressed=true]:before{content:'';display:inline-block;width:7px;height:7px;background:var(--red);border-radius:50%;margin-right:7px}
-.ubars{height:clamp(155px,22vh,270px);margin:26px 0 10px;align-items:stretch;gap:0;background:repeating-linear-gradient(#222 0 1px,transparent 1px 25%);border-bottom:var(--line)}
-.ubars span{flex:1;position:relative;display:flex;align-items:end;justify-content:center}
-.ubars i{width:72%;display:block;background:radial-gradient(circle,var(--red) 1.35px,transparent 1.6px) center bottom/3.6px 3.6px,linear-gradient(transparent,#ff10472b);min-height:1px}
-.ubars span:is(:hover,:focus){background:#ffffff0d}
-.ubars span:is(:hover,:focus) i{background:var(--red)}
-.ubars span:is(:hover,:focus):after{content:attr(data-tip);position:absolute;top:-30px;left:50%;transform:translateX(var(--shift));white-space:nowrap;background:#222;border:var(--line);border-radius:4px;padding:6px 10px;font-size:12px;z-index:2}
+.uanalysis{display:grid;grid-template-columns:22% 1fr;min-height:clamp(304px,36vh,420px)}
+.umetrics{flex-direction:column;align-items:stretch;justify-content:space-between;border-right:var(--line)}
+.umetrics button{text-align:left;color:#aaa;font-size:13px;position:relative}
+.umetrics strong{display:block;font-size:clamp(32px,3.2vw,54px);font-weight:420;letter-spacing:-.045em;color:#bbb}
+.umetrics button:is(:hover,[aria-pressed=true]),.umetrics button:is(:hover,[aria-pressed=true]) strong{color:#faf6ec}
+.umetrics button[aria-pressed=true]:after{content:'';position:absolute;right:14%;top:48%;width:7px;height:7px;border-radius:50%;background:var(--red)}
+.ugraph{min-width:0;padding-left:3vw;display:flex;flex-direction:column}
+.uread{display:flex;justify-content:space-between;align-items:center;height:24px;margin-bottom:22px;font-size:13px}
+.uread code,.ulogdate{color:#edabb5}
+.ubars{flex:1;align-items:stretch;gap:0;background:repeating-linear-gradient(#232323 0 1px,transparent 1px 25%);border-bottom:var(--line);margin-bottom:12px}
+.ubars button{flex:1;display:flex;align-items:end;justify-content:center;min-width:0}
+.ubars i{width:68%;max-width:46px;background:linear-gradient(#ff4261,#fd003b 44%,#890321);mask:repeating-linear-gradient(to top,black 0 3px,transparent 3px 5px)}
+.ubars button:is(:hover,:focus-visible,[aria-pressed=true]){background:#ffffff0b;box-shadow:inset 0 2px #f9f7f2}
+.ubars button:is(:hover,:focus-visible,[aria-pressed=true]) i{background:#fff6eb}
+@media(max-width:720px){
+.uanalysis{display:block;min-height:0}
+.umetrics{flex-direction:row;border:0}
+.umetrics button[aria-pressed=true]:after{position:static;display:none}
+.umetrics button[aria-pressed=true]{border-bottom:2px solid var(--red)}
+.ugraph{padding:0;margin-top:16px;height:225px}
+.uread{margin-bottom:12px}
+.uread code{font-size:12px}
+.ulog{flex-wrap:wrap}
+.ulogdate{display:none}
+#meter .uscroll table{min-width:0}
+#meter .uscroll :is(td,th):is(:nth-child(3),:nth-child(5),:nth-child(6)){display:none}
+#meter .uscroll :is(td,th){font-size:11px;padding:0 3px}
+}
 .udates,.upages{font-size:12px;color:#aaa;justify-content:space-between}
 .ulog{border-top:var(--line);margin-top:30px;padding-top:23px;font-size:13px}
 .ulog h2,.upages span{margin-right:auto}

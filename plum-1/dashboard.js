@@ -116,7 +116,7 @@ const meterUI=(()=>{
  const root=$('#meter'),find=s=>root.querySelector(s),range=find('select'),search=find('input')
  const fields={key_id:'API keys',source:'sources',endpoint:'endpoints',status:'statuses'}
  const metrics={evaluations:'Evaluations',requests:'Requests',credits:'Credits used'}
- let metric='evaluations',page=0,seq=0,timer
+ let selectedDay='',metric='evaluations',page=0,seq=0,timer
  const filters={}
  const el=(parent,tag,text='')=>{const x=document.createElement(tag);x.textContent=text;parent.append(x);return x}
  const reload=()=>{page=0;loadUsage()}
@@ -125,9 +125,10 @@ const meterUI=(()=>{
   select.setAttribute('aria-label',title)
   select.onchange=reload
  }
- range.onchange=reload
+ range.onchange=()=>{selectedDay='';reload()}
+ find('.uread button').onclick=()=>{selectedDay='';reload()}
  search.oninput=()=>{clearTimeout(timer);timer=setTimeout(reload,250)}
- find('.ulog button').onclick=()=>{search.value='';for(const f of Object.values(filters))f.value='';reload()}
+ find('.ulog button').onclick=()=>{selectedDay='';search.value='';for(const f of Object.values(filters))f.value='';reload()}
  find('.upages button').onclick=()=>{page--;loadUsage()}
  find('.upages button:last-child').onclick=()=>{page++;loadUsage()}
  function sample(q){
@@ -144,10 +145,11 @@ const meterUI=(()=>{
    const date=r.time.slice(0,10),d=daily[date]??={date,requests:0,evaluations:0,credits:0}
    d.requests++;d.evaluations+=r.evaluations;d.credits+=r.credits
   }
-  return {daily:Object.values(daily),options,rows:rows.slice(page*10,page*10+10)}
+  return {daily:Object.values(daily),options,rows:rows.filter(r=>!q.date||r.time.startsWith(q.date)).slice(page*10,page*10+10)}
  }
  function plot(days){
   const totals=find('.umetrics'),bars=find('.ubars'),dates=find('.udates')
+  const focusIndex=[...bars.children].indexOf(document.activeElement)
   for(const x of [totals,bars,dates])x.replaceChildren()
   for(const [k,label] of Object.entries(metrics)){
    const b=el(totals,'button',label)
@@ -156,17 +158,32 @@ const meterUI=(()=>{
    b.onclick=()=>{metric=k;plot(days)}
   }
   const peak=Math.max(1,...days.map(d=>d[metric]||0))
+  const current=days.find(d=>d.date===selectedDay)||days.at(-1)
+  const read=d=>{find('.uread code').textContent=dateLabel(d.date)+'  /  '+format(d[metric]||0)+' '+metrics[metric].toLowerCase()}
+  read(current)
+  find('.uread button').hidden=!selectedDay
+  find('.ulogdate').textContent=selectedDay?dateLabel(selectedDay):''
+  bars.onpointerleave=()=>read(current)
+  bars.onfocusout=()=>read(current)
   days.forEach((d,i)=>{
-   const b=el(bars,'span'),v=d[metric]||0
-   b.tabIndex=0;b.dataset.tip=d.date+' · '+v+' '+metrics[metric].toLowerCase()
-   b.setAttribute('aria-label',b.dataset.tip)
-   b.style.setProperty('--shift',-100*i/(days.length-1)+'%')
-   el(b,'i').style.height=100*v/peak+'%'
+   const b=el(bars,'button'),v=d[metric]||0
+   b.setAttribute('aria-label',d.date+' · '+v+' '+metrics[metric].toLowerCase())
+   b.setAttribute('aria-pressed',selectedDay===d.date)
+   b.onpointerenter=b.onfocus=()=>read(d)
+   b.onclick=()=>{selectedDay=selectedDay===d.date?'':d.date;reload()}
+   b.onkeydown=e=>{
+    if(['ArrowLeft','ArrowRight'].includes(e.key)){
+     e.preventDefault()
+     bars.children[i+(e.key==='ArrowLeft'?-1:1)]?.focus()
+    }
+   }
+   el(b,'i').style.height=v?'max(3px, '+100*v/peak+'%)':'0'
   })
+  bars.children[focusIndex]?.focus({preventScroll:true})
   for(let i=0;i<=4;i++)el(dates,'span',dateLabel(days[Math.round(i*(days.length-1)/4)].date))
  }
  return async()=>{
-  const token=++seq,q={days:range.value,id:search.value.trim(),page}
+  const token=++seq,q={date:selectedDay,days:range.value,id:search.value.trim(),page}
   for(const k in filters)q[k]=filters[k].value
   const status=find('.upages span'),body=find('tbody')
   status.textContent='Loading…'
@@ -203,7 +220,7 @@ const meterUI=(()=>{
     }
     b.setAttribute('aria-label','Request details '+r.id)
    }
-   const total=daily.reduce((a,d)=>a+d.requests,0)
+   const total=daily.filter(d=>!q.date||d.date===q.date).reduce((a,d)=>a+d.requests,0)
    status.textContent=total?(page*10+1)+'–'+(page*10+rows.length)+' of '+total:'No matching requests'
    find('.upages button').disabled=!page
    find('.upages button:last-child').disabled=(page+1)*10>=total
