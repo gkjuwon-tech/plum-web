@@ -235,30 +235,15 @@ document.querySelectorAll('[data-panel]').forEach(btn=>btn.onclick=()=>{
  if(name==='API Keys'){location.hash='keys';return}
  if(name==='Create API key'){openKey();return}
  if(name==='Playground'){location.hash='playground';return}
- $('dialog h2').textContent=name
- const panel=$('#panel')
- panel.replaceChildren()
- const add=(tag,label)=>{const el=document.createElement(tag);el.textContent=label;panel.append(el);return el}
- if(name==='Settings'){
-  add('p',state?.name||'Account')
-  if(window.PLUM_PREVIEW){
- add('p','Preview account · Sample usage')
- add('button','Exit demo').onclick=()=>{sessionStorage.removeItem('plum.demo');location.replace('./')}
- }
-  else add('button','Sign out').onclick=async()=>{
-   const r=await fetch('/api/auth/sign-out',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'})
-   if(r.ok)location.replace('/')
-   else add('p','Sign-out failed. Please retry.')
-  }
- }
- dialog.showModal()
+ if(name==='Settings')location.hash='settings'
+ if(name==='Billing')billing()
 })
 if(window.PLUM_PREVIEW) render(window.PLUM_PREVIEW)
 else fetch('/api/overview').then(r=>{
  if(r.status===401)location.replace('/login')
  if(!r.ok)throw Error()
  return r.json()
-}).then(render).catch(()=>{const el=$('[role=alert]');el.hidden=false;el.textContent='Unable to load usage. Reload to retry.'})
+ }).then(data=>{render(data);showProfile();if(bill.open)billing()}).catch(()=>{const el=$('[role=alert]');el.hidden=false;el.textContent='Unable to load usage. Reload to retry.'})
 
 const box=$('#keybox'), confirmKey=$('#kconfirm'), cancelKey=$('#kcancel')
 const previewKeys=!!window.PLUM_PREVIEW
@@ -545,7 +530,7 @@ window.addEventListener('pagehide',()=>{if(box.open)box.close()})
   $('#json').disabled=true
   result=null;showRaw(false);viz.replaceChildren()
   $('#current').textContent=$('#prediction').textContent='—'
-  await new Promise(resolve=>setTimeout(resolve,reduce.matches?0:620))
+  await new Promise(resolve=>setTimeout(resolve,(reduce.matches||document.body.classList.contains('still'))?0:620))
   if(ticket!==task)return
   result=preview()
   if(auto!==true){
@@ -576,7 +561,7 @@ window.addEventListener('pagehide',()=>{if(box.open)box.close()})
   const start=performance.now()
   function tick(now){
    if(ticket!==task)return
-   const progress=reduce.matches?1:Math.min(1,(now-start)/1000)
+   const progress=(reduce.matches||document.body.classList.contains('still'))?1:Math.min(1,(now-start)/1000)
    select(Math.round(progress*(units.length-1)),true)
    if(progress<1)requestAnimationFrame(tick)
   }
@@ -620,3 +605,170 @@ window.addEventListener('pagehide',()=>{if(box.open)box.close()})
  addEventListener('hashchange',route)
  route()
 })()
+
+const guest=!!window.PLUM_PREVIEW
+const packs=[[100000,3],[1000000,19],[10000000,99],[100000000,499]]
+let prefs={},orders=[],pack=Math.max(0,packs.findIndex(p=>p[0]===Number(new URLSearchParams(location.search).get('credits'))))
+try{
+ prefs=JSON.parse(localStorage.getItem('plum.ui.v1')||'{}')
+ if(guest){
+  orders=JSON.parse(sessionStorage.getItem('plum.orders')||'[]')
+  state.name=sessionStorage.getItem('plum.name')||state.name
+  state.balance+=orders.reduce((n,o)=>n+packs[o.pack][0],0)
+  render(state)
+ }
+}catch{}
+function applyPrefs(){
+ const range=String(prefs.days||30)
+ $('#period').value=$('#meter header select').value=$('#overview select').value=range
+ $('#language').selectedIndex=prefs.lang||0
+ tabs[prefs.lang||0]?.click()
+ $('#motion').checked=!!prefs.motion
+ document.body.classList.toggle('still',!!prefs.motion)
+ draw()
+}
+applyPrefs()
+if(location.hash==='#usage')loadUsage()
+function showProfile(){
+ if(!state)return
+ $('#nickname').value=$('#display').textContent=state.name
+ $('#identity').textContent=guest?'Demo workspace':state.email
+ $('#sessiontype').textContent=guest?'Guest session':'Signed in'
+ $('#sessionhelp').textContent=guest?'Exiting clears your demo profile and top-ups.':'Sign out of Plum on this device.'
+ $('#leave').textContent=guest?'Exit demo':'Sign out'
+}
+$('#saveprefs').onclick=async()=>{
+ const name=$('#nickname').value.trim(),message=$('#saved')
+ if(!state||!name){message.textContent='Enter a display name.';$('#nickname').focus();return}
+ const save=$('#saveprefs')
+ save.disabled=true
+ try{
+  if(guest)sessionStorage.setItem('plum.name',name)
+  else if(name!==state.name){
+   const r=await fetch('/api/auth/update-user',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name})})
+   if(!r.ok)throw Error()
+  }
+  prefs={days:$('#period').value,lang:$('#language').selectedIndex,motion:$('#motion').checked}
+  localStorage.setItem('plum.ui.v1',JSON.stringify(prefs))
+  state.name=name;render(state);showProfile();applyPrefs()
+  message.textContent='Changes saved'
+  save.textContent='Saved ✓'
+  setTimeout(()=>{save.textContent='Save changes';message.textContent=''},2100)
+ }catch{message.textContent='Could not save changes. Check your session and browser storage.'}
+ finally{save.disabled=false}
+}
+$('#leave').onclick=()=>{
+ $('dialog h2').textContent=guest?'Exit demo?':'Sign out?'
+ $('#panel').innerHTML='<p></p><div class="kactions"><button>Cancel</button><button class="primary"></button></div>'
+ $('#panel p').textContent=$('#sessionhelp').textContent
+ $('#panel button').onclick=()=>dialog.close()
+ const go=$('#panel .primary')
+ go.textContent=$('#leave').textContent
+ go.onclick=async()=>{
+  try{
+   if(guest){
+    for(const k of ['plum.demo','plum.name','plum.orders'])sessionStorage.removeItem(k)
+   }else if(!(await fetch('/api/auth/sign-out',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'})).ok)throw Error()
+   location.replace(guest?'./':'/')
+  }catch{$('#panel p').textContent='Unable to sign out. Please try again.'}
+ }
+ dialog.showModal()
+}
+const bill=$('#bill')
+$('#bclose').onclick=()=>bill.close()
+bill.onclose=()=>{if(location.hash==='#billing')history.replaceState(null,'',location.pathname+'#overview')}
+function billing(view='packs',order){
+ if(!bill.open)bill.showModal()
+ const body=$('#bcontent')
+ body.replaceChildren()
+ const add=(parent,tag,label,cls,click)=>{
+  const n=document.createElement(tag);n.textContent=label;n.className=cls||''
+  if(click)n.onclick=click
+  parent.append(n);return n
+ }
+ if(!state){add(body,'p','Loading balance…');return}
+ const [amount,price]=packs[order?.pack??pack]
+ const total=state.balance
+ const receipt=view==='receipt',review=view==='review'
+ $('#billtitle').textContent=receipt?'Demo receipt':review?'Review top-up':'Billing'
+ const top=add(body,'div','','btop')
+ add(top,'span',receipt?'Credits added':review?'Balance after top-up':'Available credits','muted')
+ add(top,'strong',format(receipt?amount:total+(review?amount:0)))
+ const art=add(top,'div','','bprint')
+ art.setAttribute('aria-hidden','true')
+ for(let i=0;i<52;i++){
+  const tick=add(art,'i','')
+  tick.style.height='100%'
+  tick.style.opacity=.3+.7*Math.abs(Math.sin(i*3.91))
+ }
+ if(!receipt&&!review){
+  const bar=add(body,'div','','btabs')
+  for(const [id,label] of [['packs','Add credits'],['history','History']]){
+   add(bar,'button',label,'',()=>billing(id)).setAttribute('aria-pressed',view===id)
+  }
+ }
+ if(view==='history'){
+  if(!guest){add(body,'p','Checkout is not connected yet.','muted');return}
+  for(const o of orders){
+   const [n,c]=packs[o.pack]
+   const r=add(body,'button','','bline',()=>billing('receipt',o))
+   add(r,'span',new Date(o.time).toLocaleDateString('en-US')+' · Demo')
+   add(r,'span','+'+format(n));add(r,'span','$'+c+' ↗')
+  }
+  for(const [label,value] of [['Sample usage','−784'],['Welcome credits','+5,000']]){
+   const row=add(body,'div','','bline');add(row,'span',label);add(row,'span',value)
+  }
+  return
+ }
+ if(view==='packs'){
+  const list=add(body,'div','','packlist')
+  packs.forEach(([n,c],i)=>{
+   const row=add(list,'button','','bline',()=>{pack=i;choose()})
+   add(row,'span',format(n)+' credits')
+   add(row,'small','$'+(c*1000000/n).toFixed(2)+' / 1M')
+   add(row,'strong','$'+c)
+  })
+  const foot=add(body,'div','','bfoot')
+  add(foot,'span',guest?'Demo only · No charge':'Checkout unavailable','muted')
+  const next=add(foot,'button','','primary',()=>billing('review'))
+  next.disabled=!guest
+  function choose(){
+   Array.from(list.children).forEach((r,i)=>r.setAttribute('aria-pressed',pack===i))
+   next.textContent='Review · $'+packs[pack][1]+' →'
+  }
+  choose();return
+ }
+ const details=receipt?[['Reference',order.id],['Date',new Date(order.time).toLocaleString('en-US')],['Pack price','$'+price+' USD'],['Charged','$0.00']]:[['Current balance',format(total)],['Credits to add','+'+format(amount)],['Pack price','$'+price+' USD']]
+ for(const [label,v] of details){
+  const row=add(body,'div','','bline')
+  add(row,'span',label,'muted');add(row,'span',v)
+ }
+ add(body,'p','Simulation only. No payment will be taken.','muted')
+ const foot=add(body,'div','','bfoot')
+ add(foot,'button',receipt?'View history':'← Back','',()=>billing(receipt?'history':'packs'))
+ add(foot,'button',receipt?'Done':'Confirm demo top-up','primary',()=>{
+  if(receipt)return bill.close()
+  if(!guest||!foot.isConnected)return
+  const o={pack,time:Date.now(),id:'DEMO-'+String(orders.length+1).padStart(4,'0')}
+  try{sessionStorage.setItem('plum.orders',JSON.stringify([o,...orders]))}
+  catch{add(body,'p','Enable session storage to continue.');return}
+  orders.unshift(o);state.balance+=amount;render(state);billing('receipt',o)
+ })
+}
+function accountRoute(){
+ const settings=location.hash==='#settings'
+ $('#prefs').hidden=!settings
+ if(!settings && location.hash==='#overview')$('nav').scrollLeft=0
+ $('nav [data-panel=Settings]').classList.toggle('selected',settings)
+ if(settings){
+  $('#overview').hidden=true
+  $('nav a').classList.remove('selected')
+  document.title='Settings · Plum'
+  showProfile()
+  $('nav [data-panel=Settings]').scrollIntoView({block:'nearest',inline:'nearest'})
+ }
+ if(location.hash==='#billing')billing()
+ else if(bill.open)bill.close()
+}
+addEventListener('hashchange',accountRoute)
+accountRoute()
